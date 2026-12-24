@@ -56,7 +56,7 @@ Carta pública: <http://localhost:5173/m/demo-mesa-1-token> (hasta `demo-mesa-6-
 npx supabase test db
 ```
 
-Corre `supabase/tests/aislamiento_test.sql` (pgTAP) y `onboarding_test.sql` (132 tests de base de datos) y 26 tests de la cola offline (`npm test`), que verifica entre otras cosas:
+Corre `supabase/tests/aislamiento_test.sql` (pgTAP) y `onboarding_test.sql` (176 tests de base de datos en total) y 29 tests del modo offline (`npm test`), que verifica entre otras cosas:
 
 - un usuario del restaurante A **no ve ni modifica** datos del restaurante B (todas las tablas);
 - `anon` **no puede leer ninguna tabla** directamente ni ejecutar funciones internas;
@@ -71,7 +71,7 @@ Además, las mismas reglas se atacan **por la API real**, como lo haría alguien
 npm run test:rls
 ```
 
-Corre `pruebas/rls/aislamiento.test.ts` (39 pruebas) contra Supabase **local**: crea un segundo restaurante con su admin, intenta leer, editar, crear y borrar datos del restaurante de demo, prueba roles, usuarios desactivados, restaurante suspendido y el acceso anónimo del QR, y al final borra lo que creó. Si un ataque llegara a funcionar, la prueba falla y deshace el daño. Se niega a correr contra cualquier cosa que no sea `127.0.0.1`/`localhost`.
+Corre `pruebas/rls/aislamiento.test.ts` (39 pruebas) contra Supabase **local**: crea un segundo restaurante con su admin, intenta leer, editar, crear y borrar datos del restaurante de demo, prueba roles, usuarios desactivados, restaurante suspendido y el acceso anónimo del QR, y al final borra lo que creó. Si un ataque llegara a funcionar, la prueba falla y deshace el daño. `pruebas/rls/claves.test.ts` (5 pruebas) cubre el cambio y la recuperación de contraseña. Se niegan a correr contra cualquier cosa que no sea `127.0.0.1`/`localhost`.
 
 ---
 
@@ -80,7 +80,13 @@ Corre `pruebas/rls/aislamiento.test.ts` (39 pruebas) contra Supabase **local**: 
 1. Crear un proyecto en <https://supabase.com/dashboard> (región sugerida: São Paulo).
 2. **Authentication → Sign In / Providers → Email**: desactivar *Allow new users to sign up*
    (los usuarios los creás vos con el script). Podés desactivar también *Confirm email*: el script ya crea los usuarios confirmados.
-3. **Authentication → URL Configuration → Site URL**: la URL donde publiques el frontend.
+3. **Authentication → URL Configuration → Site URL**: la URL donde publiques el frontend. En *Redirect URLs* agregá
+   `https://<tu-sitio>/restablecer` (destino del enlace para recuperar la contraseña).
+   Además, para las contraseñas:
+   - **Sign In / Providers → Email**: mínimo de **8** caracteres y activar que se pida la **contraseña actual** para cambiarla
+     (`require_current_password` en `config.toml`).
+   - **Emails → SMTP Settings**: configurar un SMTP propio. El de prueba de Supabase no sirve para mandarle emails a tus clientes.
+   - **Emails → Templates → Reset password**: pegar `supabase/templates/recuperar.html`, asunto "Recuperá tu contraseña de Savori".
 4. Vincular y aplicar migraciones:
 
    ```powershell
@@ -116,6 +122,15 @@ En su **primer ingreso** esa persona ve una pantalla de bienvenida y elige:
 **Equipo (admin):** en el módulo *Equipo* el admin genera códigos de invitación (`XXXX-XXXX`) para mozo, cocina u otro admin.
 Cada código sirve una sola vez, vence a los 7 días y se puede revocar. También cambia roles y desactiva usuarios.
 Quien se une con un código necesita igualmente un usuario creado por vos (`crear-usuario`).
+
+**Contraseñas:** cada uno cambia la suya con el botón de la llave (en el celular, dentro del menú). En el ingreso, *Olvidé mi
+contraseña* manda un enlace por email que vence en 1 hora. Si el usuario no tiene un email real, se la cambiás vos:
+
+```powershell
+npm run restablecer-clave -- --email pedro@laparrilla.com
+```
+
+En local los emails no salen: se ven en Mailpit, <http://localhost:54324>.
 
 Alternativas por script:
 
@@ -171,7 +186,7 @@ La paleta vive como tokens `marca-*` en `src/index.css` (`marca-600` = naranja d
 
 **Stock** (solo en productos con *Controlar stock* activado, desde *Stock → Configurar*): cada venta **descuenta** unidades en forma atómica (si dos mesas piden la última, una recibe "sin stock"), un producto agotado **desaparece de la carta** de los clientes, **cancelar** un pedido devuelve el stock, y todo queda en *Stock → Movimientos*. El admin registra entradas (compras), salidas (mermas) y conteos físicos. El menú muestra un aviso rojo con la cantidad de productos agotados o bajo el mínimo.
 
-**Ganancias** (admin): *Ganancias → período* (hoy, 7/30 días, este mes, mes pasado o personalizado) muestra ganancia, ingresos, costos, margen, ticket promedio, evolución por día/semana/mes, productos más vendidos y cobros por medio de pago. Cuenta solo pedidos **entregados**: (precio − costo) × cantidad con los valores del momento de la venta (editar un producto no altera el historial).
+**Ganancias** (admin): *Ganancias → período* (hoy, 7/30 días, este mes, mes pasado o personalizado) muestra ganancia, ingresos, costos, margen, ticket promedio, evolución por día/semana/mes, productos más vendidos y cobros por medio de pago. Cuenta los pedidos **entregados o ya cobrados** (nunca los cancelados): (precio − costo) × cantidad con los valores del momento de la venta (editar un producto no altera el historial).
 
 Todo se sincroniza con **Supabase Realtime** (`pedidos`, `pedido_items`, `mesas`, `sesiones_mesa`, filtrado por restaurante). Si se corta la conexión se muestra *SIN CONEXIÓN* y, al volver, se resincroniza solo.
 
@@ -222,6 +237,8 @@ npm run tauri:build    # genera el instalador en src-tauri/target/release/bundle
 | `20261118…_onboarding_invitaciones.sql` | `invitaciones`, `crear_mi_restaurante`, `unirme_con_codigo`, `generar_invitacion` |
 | `20261119…_pedidos_mozo.sql` | `crear_pedido_mozo`, total de la cuenta abierta en vivo, Realtime de `sesiones_mesa` |
 | `20261121…_pedido_mozo_idempotente.sql` | `crear_pedido_mozo` con ID propio (reintentos sin duplicar) |
+| `20261224…_cobros_y_totales.sql` | cierre de cuentas offline, totales siempre calculados desde los items, ganancias con lo entregado o cobrado |
+| `20261224000002_ajustes_auditoria.sql` | cancelar pedidos ya cobrados (solo admin), costos solo para el admin (`listar_costos`), stock sin escritura directa, `crear_pedido_qr` con ID propio |
 | `20261120…_stock_ganancias.sql` | descuento/devolución automática de stock, `registrar_movimiento_stock`, `resumen_ganancias`, `productos_mas_vendidos` |
 
 Ajustes respecto al esquema inicial:
@@ -239,7 +256,7 @@ Ajustes respecto al esquema inicial:
 - **`regenerar_qr_mesa(id)`** (admin) para invalidar un QR impreso.
 - Productos con `controla_stock` y `stock_actual <= 0` no aparecen en la carta pública.
 
-**Ganancias** (Fase 4) = Σ `(precio_unitario − costo_unitario) × cantidad` de `pedido_items` de pedidos `entregado`.
+**Ganancias** (Fase 4) = Σ `(precio_unitario − costo_unitario) × cantidad` de `pedido_items` de pedidos `entregado` o con la cuenta ya cerrada (nunca `cancelado`).
 
 > Nota: `costo` es visible para todos los usuarios logueados del restaurante (RLS filtra filas, no columnas).
 > Si querés ocultárselo a mozos/cocina, se resuelve en Fase 4 con una vista.
@@ -292,3 +309,4 @@ El aviso **SIN CONEXIÓN** ya se muestra en el dashboard, en el login y en la ca
 | `npm run db:types`          | regenera `src/types/database.ts` desde la base local |
 | `npm run crear-restaurante` | alta de restaurante + admin                     |
 | `npm run crear-usuario`     | alta de usuario en un restaurante existente     |
+| `npm run restablecer-clave` | contraseña nueva para un usuario                |

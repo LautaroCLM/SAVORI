@@ -110,9 +110,9 @@ async function enviarPedidoMozo({ id, mesaId, items, notas }: PayloadPedidoMozo)
 }
 registrarEjecutor('pedido.crear', enviarPedidoMozo)
 
-/** El mozo carga un pedido. Los precios los toma el servidor. Sin conexión queda en cola. */
-export function crearPedidoMozo(mesaId: string, items: ItemNuevo[], notas: string, descripcion: string): Promise<ResultadoOperacion> {
-  return ejecutarOEncolar('pedido.crear', { id: crypto.randomUUID(), mesaId, items, notas }, descripcion)
+/** El mozo carga un pedido (con un `id` generado en el cliente). Los precios los toma el servidor. Sin conexión queda en cola. */
+export function crearPedidoMozo(id: string, mesaId: string, items: ItemNuevo[], notas: string, descripcion: string): Promise<ResultadoOperacion> {
+  return ejecutarOEncolar('pedido.crear', { id, mesaId, items, notas }, descripcion)
 }
 
 export async function listarSesionesAbiertas(): Promise<SesionAbierta[]> {
@@ -126,7 +126,8 @@ export async function listarSesionesAbiertas(): Promise<SesionAbierta[]> {
 
 interface PayloadCuenta {
   mesaId: string
-  metodo: MetodoPago
+  /** `null` = mesa liberada sin consumo. */
+  metodo: MetodoPago | null
   /** Momento real del cobro (aunque se sincronice después). */
   cerradaAt: string
 }
@@ -142,6 +143,6 @@ async function enviarCierreCuenta({ mesaId, metodo, cerradaAt }: PayloadCuenta):
 registrarEjecutor('cuenta.cerrar', enviarCierreCuenta)
 
 /** Cierra la cuenta abierta de la mesa: calcula el total y deja la mesa libre (triggers en la base). */
-export function cerrarCuenta(mesaId: string, metodo: MetodoPago, descripcion: string): Promise<ResultadoOperacion> {
+export function cerrarCuenta(mesaId: string, metodo: MetodoPago | null, descripcion: string): Promise<ResultadoOperacion> {
   return ejecutarOEncolar('cuenta.cerrar', { mesaId, metodo, cerradaAt: new Date().toISOString() }, descripcion)
 }

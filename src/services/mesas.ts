@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { origenPublico } from '@/lib/utils'
 import { ejecutarOEncolar, registrarEjecutor, type ResultadoOperacion } from './offline'
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/database'
 
@@ -56,13 +57,9 @@ export async function regenerarQrMesa(id: string): Promise<string> {
   return data
 }
 
-/**
- * URL pública que se codifica en el QR de una mesa. En la web es el propio origen; en la app de
- * escritorio (Tauri) el origen es interno, así que se usa VITE_PUBLIC_URL (ver .env.tauri).
- */
+/** URL pública que se codifica en el QR de una mesa. */
 export function urlCartaDeMesa(qrToken: string): string {
-  const base = (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/+$/, '')
-  return `${base}/m/${qrToken}`
+  return `${origenPublico()}/m/${qrToken}`
 }
 
 // --- Estado manual de la mesa (funciona sin conexión) ------------------------------------------------

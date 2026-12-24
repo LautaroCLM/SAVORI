@@ -53,7 +53,10 @@ function Contenido({ mesa, onCerrar, onNuevoPedido, onVerQr }: { mesa: Mesa; onC
   const [metodo, setMetodo] = useState<MetodoPago>('efectivo')
 
   const vigentes = (pedidos.data ?? []).filter((p) => p.estado !== 'cancelado')
-  const total = vigentes.reduce((s, p) => s + p.total, 0)
+  // Sin conexión puede faltar el detalle de los pedidos: se cobra el total de la cuenta, no $ 0
+  const sinDetalle = sesion !== null && !pedidos.data && (pedidos.fetchStatus === 'paused' || pedidos.isError)
+  const total = pedidos.data ? vigentes.reduce((s, p) => s + p.total, 0) : Number(sesion?.total ?? 0)
+  const sinConsumo = sesion !== null && !!pedidos.data && vigentes.length === 0
   const sinEntregar = vigentes.filter((p) => p.estado !== 'entregado').length
   const ocupada = mesa.estado === 'ocupada'
 
@@ -85,14 +88,16 @@ function Contenido({ mesa, onCerrar, onNuevoPedido, onVerQr }: { mesa: Mesa; onC
         </Boton>
       </div>
 
-      {sesiones.isPending || (sesion && pedidos.isPending) ? (
+      {sesiones.isPending || (sesion && pedidos.isPending && !sinDetalle) ? (
         <div className="flex justify-center py-6">
           <Spinner />
         </div>
       ) : sesion ? (
         <section aria-label="Cuenta abierta">
-          {vigentes.length === 0 ? (
-            <p className="rounded-control bg-superficie-2 p-4 text-sm text-tinta-2">La cuenta está abierta pero todavía no tiene pedidos.</p>
+          {sinDetalle ? (
+            <p className="rounded-control bg-superficie-2 p-4 text-sm text-tinta-2">No se pudo cargar el detalle de los pedidos. Se ve el último total conocido de la cuenta.</p>
+          ) : vigentes.length === 0 ? (
+            <p className="rounded-control bg-superficie-2 p-4 text-sm text-tinta-2">La cuenta no tiene pedidos para cobrar. Podés cargar uno o liberar la mesa.</p>
           ) : (
             <ul className="divide-y divide-borde overflow-hidden rounded-control border border-borde">
               {vigentes.map((p) => (
@@ -129,7 +134,13 @@ function Contenido({ mesa, onCerrar, onNuevoPedido, onVerQr }: { mesa: Mesa; onC
           Nuevo pedido
         </Boton>
 
-        {sesion && (
+        {sinConsumo && (
+          <Boton variante="fantasma" cargando={cerrarCuenta.isPending} onClick={() => cerrarCuenta.mutate({ mesaId: mesa.id, metodo: null }, { onSuccess: onCerrar })}>
+            Liberar mesa
+          </Boton>
+        )}
+
+        {sesion && !sinConsumo && (
           <div className="flex flex-wrap items-end gap-2">
             <Selector etiqueta="Medio de pago" id="medio-pago" value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)} envoltura="min-w-44 flex-1">
               {METODOS.map((m) => (
@@ -138,7 +149,7 @@ function Contenido({ mesa, onCerrar, onNuevoPedido, onVerQr }: { mesa: Mesa; onC
                 </option>
               ))}
             </Selector>
-            <Boton icono={IconoCobrar} onClick={cobrar} cargando={cerrarCuenta.isPending}>
+            <Boton icono={IconoCobrar} onClick={cobrar} cargando={cerrarCuenta.isPending} disabled={!pedidos.data && !sinDetalle}>
               Cobrar
             </Boton>
           </div>

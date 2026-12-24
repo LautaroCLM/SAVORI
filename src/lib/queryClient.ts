@@ -33,7 +33,7 @@ export const persister = createSyncStoragePersister({ storage: window.localStora
 export const opcionesPersistencia = {
   persister,
   maxAge: UN_DIA,
-  buster: 'v1', // subir si cambia la forma de los datos guardados
+  buster: 'v2', // subir si cambia la forma de los datos guardados
   dehydrateOptions: {
     shouldDehydrateQuery: (q: { state: { status: string }; queryKey: readonly unknown[] }) =>
       q.state.status === 'success' && PERSISTIDAS.has(String(q.queryKey[0])),

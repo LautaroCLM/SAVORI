@@ -1,9 +1,10 @@
 import { useParams } from 'react-router-dom'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { QrCode, UtensilsCrossed } from 'lucide-react'
 import { formatearPrecio } from '@/lib/formato'
 import { mensajeDeError } from '@/lib/errores'
+import { nuevoId } from '@/lib/utils'
 import { AreaTexto, Aviso, Boton, ControlCantidad, EstadoVacio, PantallaCargando, PantallaCentrada, Punto } from '@/components/ui'
 import { IconoCarrito, IconoEnviar, IconoRegenerar } from '@/components/iconos'
 import { Logo } from '@/components/Logo'
@@ -47,9 +48,18 @@ export function CartaPublicaPage() {
   const [resumenAbierto, setResumenAbierto] = useState(false)
   const [enviado, setEnviado] = useState(false)
 
+  // Si se corta la conexión al enviar, el pedido pudo haber llegado: reintentar lo mismo usa el mismo ID y no
+  // lo duplica. Si el cliente cambia algo, es otro pedido y lleva otro ID.
+  const intento = useRef<{ contenido: string; id: string } | null>(null)
+
   const enviar = useMutation({
-    mutationFn: (items: { producto_id: string; cantidad: number }[]) => crearPedidoQr(token!, items, notas),
+    mutationFn: (items: { producto_id: string; cantidad: number }[]) => {
+      const contenido = JSON.stringify([token, items, notas.trim()])
+      if (intento.current?.contenido !== contenido) intento.current = { contenido, id: nuevoId() }
+      return crearPedidoQr(intento.current.id, token!, items, notas)
+    },
     onSuccess: () => {
+      intento.current = null
       setCantidades({})
       setNotas('')
       setResumenAbierto(false)

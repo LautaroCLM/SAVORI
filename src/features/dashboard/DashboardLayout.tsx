@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
+import { KeyRound } from 'lucide-react'
+import { CambiarClaveModal } from '@/features/auth/CambiarClaveModal'
 import { useUsuario } from '@/features/auth/useContexto'
 import { cerrarSesion } from '@/services/auth'
 import { Logo } from '@/components/Logo'
@@ -8,7 +10,7 @@ import { Modal } from '@/components/Modal'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { useConfirmar } from '@/components/Confirmar'
 import { IconoMenu, IconoSalir, conRef, useIconoAnimado } from '@/components/iconos'
-import { Punto } from '@/components/ui'
+import { Boton, BotonIcono, Punto } from '@/components/ui'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { cn } from '@/lib/utils'
 import { EstadoSincronizacion } from '@/features/offline/EstadoSincronizacion'
@@ -147,6 +149,7 @@ function DashboardContenido() {
   const confirmar = useConfirmar()
   const { pathname } = useLocation()
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [claveAbierta, setClaveAbierta] = useState(false)
   const items = NAVEGACION.filter((item) => item.roles.includes(usuario.rol))
   const salir = useMutation({ mutationFn: cerrarSesion })
   useRealtimeRestaurante(usuario.restaurante_id)
@@ -185,7 +188,10 @@ function DashboardContenido() {
         </div>
         <div className="flex items-center justify-between gap-2 border-t border-borde px-4 py-3">
           <EstadoConexion />
-          <BotonSalir onSalir={cerrar} compacto />
+          <div className="flex">
+            <BotonIcono icono={KeyRound} etiqueta="Cambiar contraseña" onClick={() => setClaveAbierta(true)} />
+            <BotonSalir onSalir={cerrar} compacto />
+          </div>
         </div>
       </aside>
 
@@ -211,11 +217,26 @@ function DashboardContenido() {
       {/* Menú de secciones (celular) */}
       <Modal abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} titulo={usuario.restaurante_nombre} descripcion={`${usuario.nombre} · ${ETIQUETA_ROL[usuario.rol]}`} ancho="max-w-sm">
         <Navegacion items={items} alertasStock={alertasStock} onNavegar={() => setMenuAbierto(false)} />
-        <div className="mt-6 flex items-center justify-between border-t border-borde pt-4">
-          <EstadoConexion />
-          <BotonSalir onSalir={cerrar} />
+        <div className="mt-6 border-t border-borde pt-4">
+          <Boton
+            variante="fantasma"
+            icono={KeyRound}
+            className="mb-2 -ml-1"
+            onClick={() => {
+              setMenuAbierto(false)
+              setClaveAbierta(true)
+            }}
+          >
+            Cambiar contraseña
+          </Boton>
+          <div className="flex items-center justify-between">
+            <EstadoConexion />
+            <BotonSalir onSalir={cerrar} />
+          </div>
         </div>
       </Modal>
+
+      <CambiarClaveModal abierto={claveAbierta} onCerrar={() => setClaveAbierta(false)} />
     </div>
   )
 }

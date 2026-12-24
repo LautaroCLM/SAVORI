@@ -30,7 +30,6 @@ export function useRealtimeRestaurante(restauranteId: string) {
       }, 150)
     }
 
-    let conectadoAntes = false
     const cancelar = suscribirRestaurante(
       restauranteId,
       (e) => {
@@ -38,10 +37,9 @@ export function useRealtimeRestaurante(restauranteId: string) {
         if (e.tabla === 'pedidos' && e.tipo === 'INSERT') reproducirAviso()
       },
       (estado) => {
-        if (estado === 'SUBSCRIBED') {
-          if (conectadoAntes) invalidar(['pedidos', 'sesiones', 'mesas']) // se reconectó: recuperar lo perdido
-          conectadoAntes = true
-        }
+        // Al conectar (también la primera vez): lo que pasó antes de escuchar no generó eventos, y la caché
+        // guardada en el dispositivo puede no tenerlo. Sin esto un pedido podría no verse en cocina.
+        if (estado === 'SUBSCRIBED') invalidar(['pedidos', 'sesiones', 'mesas', 'productos'])
       },
     )
     return () => {

@@ -20,7 +20,7 @@ export interface ProductoVendido {
   ganancia: number
 }
 
-/** Ganancias de pedidos ENTREGADOS entre dos fechas (YYYY-MM-DD, inclusive), agrupadas. Solo admin. */
+/** Ganancias de pedidos entregados o ya cobrados (nunca cancelados) entre dos fechas (YYYY-MM-DD, inclusive), agrupadas. Solo admin. */
 export async function resumenGanancias(desde: string, hasta: string, agrupar: Agrupacion): Promise<PuntoGanancia[]> {
   const { data, error } = await supabase.rpc('resumen_ganancias', { p_desde: desde, p_hasta: hasta, p_agrupar: agrupar })
   if (error) throw error
@@ -48,6 +48,7 @@ export async function cobrosPorMetodo(desde: string, hasta: string): Promise<Cob
     .from('sesiones_mesa')
     .select('total, metodo_pago')
     .not('cerrada_at', 'is', null)
+    .gt('total', 0) // las mesas liberadas sin consumo no son cobros
     .gte('cerrada_at', ini.toISOString())
     .lt('cerrada_at', fin.toISOString())
   if (error) throw error

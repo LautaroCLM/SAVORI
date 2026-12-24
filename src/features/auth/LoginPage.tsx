@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { iniciarSesion } from '@/services/auth'
 import { mensajeDeError } from '@/lib/errores'
@@ -75,6 +75,9 @@ export function LoginPage() {
         <Boton type="submit" tamano="lg" cargando={login.isPending}>
           Ingresar
         </Boton>
+        <Link to="/recuperar" className="text-center text-sm font-semibold text-marca-700 underline-offset-2 hover:underline">
+          Olvidé mi contraseña
+        </Link>
       </form>
     </MarcoAcceso>
   )

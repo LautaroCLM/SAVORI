@@ -7,44 +7,9 @@
  * roles dentro de un mismo restaurante, usuarios desactivados, restaurante suspendido y el acceso
  * anónimo de la carta por QR. Al terminar borra todo lo que creó.
  */
-import { execSync } from 'node:child_process'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-
-// --- Entorno local ---------------------------------------------------------------
-function entornoLocal(): Record<string, string> {
-  let salida: string
-  try {
-    salida = execSync('npx supabase status -o env', { stdio: ['ignore', 'pipe', 'ignore'] }).toString()
-  } catch {
-    throw new Error('Supabase local no está corriendo. Levantalo con `npx supabase start`.')
-  }
-  return Object.fromEntries(
-    salida
-      .split('\n')
-      .filter((l) => l.includes('='))
-      .map((l) => {
-        const i = l.indexOf('=')
-        return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, '')]
-      }),
-  )
-}
-
-const env = entornoLocal()
-const URL_API = env.API_URL
-if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(URL_API)) throw new Error('Estas pruebas solo corren contra Supabase LOCAL')
-
-const opciones = { auth: { persistSession: false, autoRefreshToken: false } }
-/** Cliente con privilegios totales: solo para preparar datos y verificar el estado real. */
-const servicio = createClient(URL_API, env.SERVICE_ROLE_KEY, opciones)
-const anonimo = createClient(URL_API, env.ANON_KEY, opciones)
-
-async function sesion(email: string, clave = 'demo1234'): Promise<SupabaseClient> {
-  const c = createClient(URL_API, env.ANON_KEY, opciones)
-  const { error } = await c.auth.signInWithPassword({ email, password: clave })
-  if (error) throw new Error(`No se pudo iniciar sesión como ${email}: ${error.message}`)
-  return c
-}
+import { anonimo, servicio, sesion } from './_local'
 
 // --- Datos del restaurante de demo (A), del seed ---------------------------------
 const RESTO_A = '10000000-0000-4000-a000-000000000001'
@@ -109,7 +74,9 @@ describe('Aislamiento: el admin de B no ve nada de A', () => {
   for (const tabla of tablas) {
     it(`${tabla}: ninguna fila de A`, async () => {
       const columna = tabla === 'restaurantes' ? 'id' : 'restaurante_id'
-      const { data, error } = await adminB.from(tabla).select('*').eq(columna, RESTO_A)
+      // En estas dos tablas el costo no se puede leer (permisos por columna), así que '*' daría error
+      const columnas = tabla === 'productos' || tabla === 'pedido_items' ? 'id, restaurante_id' : '*'
+      const { data, error } = await adminB.from(tabla).select(columnas).eq(columna, RESTO_A)
       expect(error).toBeNull()
       expect(data).toEqual([])
     })
