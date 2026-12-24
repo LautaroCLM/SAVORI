@@ -307,7 +307,7 @@ isOneToOne: false
 { Args: { "p_id"?: string,"p_items": Json,"p_mesa_id": string,"p_notas"?: string }; Returns: Json
                            },
 "crear_pedido_qr":
-{ Args: { "p_items": Json,"p_notas"?: string,"p_token": string }; Returns: Json
+{ Args: { "p_id"?: string,"p_items": Json,"p_notas"?: string,"p_token": string }; Returns: Json
                            },
 "generar_codigo_invitacion":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -317,6 +317,11 @@ isOneToOne: false
                            },
 "generar_qr_token":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"listar_costos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "costo": number,"producto_id": string
+            }[]
                            },
 "mi_contexto":
 { Args: Record<PropertyKey, never>; Returns: Json

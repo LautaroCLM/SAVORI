@@ -3,7 +3,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(33);
 
 insert into auth.users (id, email, aud, role) values
   ('e1000000-0000-4000-a000-000000000001', 'admin-s@test.test', 'authenticated', 'authenticated'),
@@ -80,7 +80,10 @@ select throws_ok($$ select public.registrar_movimiento_stock('e1dddddd-0000-4000
 select throws_ok($$ select public.registrar_movimiento_stock('e1dddddd-0000-4000-a000-00000000000a', 'entrada', 0) $$, 'P0001', 'CANTIDAD_INVALIDA', 'Cantidad cero en una entrada');
 select throws_ok($$ select public.registrar_movimiento_stock('e2dddddd-0000-4000-a000-00000000000c', 'entrada', 1) $$, 'P0001', 'PRODUCTO_INVALIDO', 'No se toca el stock de otro restaurante');
 select throws_ok($$ select public.registrar_movimiento_stock('e1dddddd-0000-4000-a000-00000000000b', 'entrada', 1) $$, 'P0001', 'PRODUCTO_INVALIDO', 'No se registra stock de un producto sin control');
+select throws_ok($$ update public.productos set stock_actual = 999 where id = 'e1dddddd-0000-4000-a000-00000000000a' $$, '42501', null, 'Ni el admin cambia el stock sin dejar el movimiento');
+reset role;
 select throws_ok($$ update public.productos set stock_actual = -1 where id = 'e1dddddd-0000-4000-a000-00000000000a' $$, '23514', null, 'El stock nunca puede ser negativo');
+set local role authenticated;
 
 -- ----------------------------------------------------------------------------- ganancias
 select is((select pedidos from public.resumen_ganancias((now() at time zone 'America/Argentina/Buenos_Aires')::date, (now() at time zone 'America/Argentina/Buenos_Aires')::date)), 1::bigint,

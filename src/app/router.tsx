@@ -50,6 +50,14 @@ export const router = createBrowserRouter([
         path: '/login',
         lazy: async () => ({ Component: (await import('@/features/auth/LoginPage')).LoginPage }),
       },
+      {
+        path: '/recuperar',
+        lazy: async () => ({ Component: (await import('@/features/auth/RecuperarPage')).RecuperarPage }),
+      },
+      {
+        path: '/restablecer',
+        lazy: async () => ({ Component: (await import('@/features/auth/RestablecerPage')).RestablecerPage }),
+      },
 
       // --- Dashboard (requiere sesión) ---------------------------------------
       {

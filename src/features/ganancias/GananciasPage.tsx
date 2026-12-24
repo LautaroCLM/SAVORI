@@ -224,7 +224,7 @@ export function GananciasPage() {
         titulo="Ganancias"
         descripcion={
           <>
-            Se cuentan los pedidos <b className="font-semibold text-tinta">entregados</b>: (precio − costo) × cantidad, con los valores del momento de la venta.
+            Se cuentan los pedidos <b className="font-semibold text-tinta">entregados o ya cobrados</b>: (precio − costo) × cantidad, con los valores del momento de la venta.
           </>
         }
         acciones={
@@ -286,12 +286,12 @@ export function GananciasPage() {
               sentidoBueno="neutro"
               nota={total.ingresos > 0 ? `${((total.costos / total.ingresos) * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} % de los ingresos` : undefined}
             />
-            <Metrica etiqueta="Pedidos entregados" valor={total.pedidos.toLocaleString('es-AR')} cambio={variacion(total.pedidos, prev?.pedidos)} />
+            <Metrica etiqueta="Pedidos vendidos" valor={total.pedidos.toLocaleString('es-AR')} cambio={variacion(total.pedidos, prev?.pedidos)} />
             <Metrica etiqueta="Ticket promedio" valor={formatearPrecio(ticket)} cambio={variacion(ticket, ticketPrev)} nota="por pedido" />
           </div>
 
           {total.pedidos === 0 ? (
-            <EstadoVacio icono={ChartColumnBig} titulo="Sin ventas entregadas en este período" descripcion="Cuando se entreguen pedidos, acá vas a ver la evolución, los productos más vendidos y los cobros." />
+            <EstadoVacio icono={ChartColumnBig} titulo="Sin ventas en este período" descripcion="Cuando se entreguen o cobren pedidos, acá vas a ver la evolución, los productos más vendidos y los cobros." />
           ) : (
             <>
               <Tarjeta

@@ -35,10 +35,12 @@ export interface PedidoCreado {
 
 /**
  * El cliente envía su pedido desde la carta del QR. El servidor valida el token y los productos y toma
- * los precios de la base: lo que mande el cliente como precio se ignora.
+ * los precios de la base: lo que mande el cliente como precio se ignora. `id` lo genera el cliente: reintentar
+ * con el mismo no duplica el pedido.
  */
-export async function crearPedidoQr(token: string, items: { producto_id: string; cantidad: number }[], notas: string): Promise<PedidoCreado> {
+export async function crearPedidoQr(id: string, token: string, items: { producto_id: string; cantidad: number }[], notas: string): Promise<PedidoCreado> {
   const { data, error } = await supabase.rpc('crear_pedido_qr', {
+    p_id: id,
     p_token: token,
     p_items: items as unknown as Json,
     p_notas: notas.trim() || undefined,

@@ -15,6 +15,7 @@ import {
 import type { Mesa } from '@/services/mesas'
 import type { Producto } from '@/services/carta'
 import { ETIQUETA_ESTADO } from './PedidoCard'
+import { esSesionLocal, mostrarPedidoEncolado } from './pedidoLocal'
 
 export function usePedidosActivos() {
   return useQuery({ queryKey: ['pedidos', 'activos'], queryFn: listarPedidosActivos })
@@ -28,7 +29,7 @@ export function usePedidosDeSesion(sesionId: string | null) {
   return useQuery({
     queryKey: ['pedidos', 'sesion', sesionId],
     queryFn: () => listarPedidosDeSesion(sesionId!),
-    enabled: !!sesionId,
+    enabled: !!sesionId && !esSesionLocal(sesionId), // una cuenta abierta sin conexión solo está en la caché
   })
 }
 
@@ -84,20 +85,23 @@ export function useMutacionesPedidos() {
       onSuccess: (r) => (r.encolado ? undefined : refrescar()),
     }),
 
-    /** El mozo carga un pedido. Sin conexión queda en la cola y se envía al volver. */
+    /** El mozo carga un pedido. Sin conexión queda en la cola, pero ya se ve en la mesa y se puede cobrar. */
     crear: useMutation({
-      mutationFn: ({ mesaId, items, notas }: { mesaId: string; items: { producto_id: string; cantidad: number }[]; notas: string }) => {
+      mutationFn: async ({ mesaId, items, notas }: { mesaId: string; items: { producto_id: string; cantidad: number }[]; notas: string }) => {
+        const id = crypto.randomUUID()
         const productos = queryClient.getQueryData<Producto[]>(['productos']) ?? []
         const detalle = items.map((i) => `${i.cantidad}× ${productos.find((p) => p.id === i.producto_id)?.nombre ?? 'producto'}`).join(', ')
-        return crearPedidoMozo(mesaId, items, notas, `Pedido mesa ${numeroDeMesa(queryClient, mesaId)}: ${detalle}`)
+        const r = await crearPedidoMozo(id, mesaId, items, notas, `Pedido mesa ${numeroDeMesa(queryClient, mesaId)}: ${detalle}`)
+        if (r.encolado) mostrarPedidoEncolado(queryClient, { id, mesaId, items, notas })
+        return r
       },
       onSuccess: (r) => (r.encolado ? undefined : refrescar()),
     }),
 
     /** Cierra la cuenta de la mesa. La mesa se ve libre al instante; sin conexión queda en la cola. */
     cerrarCuenta: useMutation({
-      mutationFn: ({ mesaId, metodo }: { mesaId: string; metodo: MetodoPago }) =>
-        cerrarCuenta(mesaId, metodo, `Cerrar la cuenta de la mesa ${numeroDeMesa(queryClient, mesaId)} (${metodo})`),
+      mutationFn: ({ mesaId, metodo }: { mesaId: string; metodo: MetodoPago | null }) =>
+        cerrarCuenta(mesaId, metodo, metodo ? `Cerrar la cuenta de la mesa ${numeroDeMesa(queryClient, mesaId)} (${metodo})` : `Liberar la mesa ${numeroDeMesa(queryClient, mesaId)}`),
       onMutate: async ({ mesaId }) => {
         await Promise.all([queryClient.cancelQueries({ queryKey: ['sesiones'] }), queryClient.cancelQueries({ queryKey: ['mesas'] })])
         const sesiones = queryClient.getQueryData<SesionAbierta[]>(['sesiones', 'abiertas'])

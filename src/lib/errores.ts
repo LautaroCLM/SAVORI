@@ -3,6 +3,13 @@ const MENSAJES: Record<string, string> = {
   // Auth
   'Invalid login credentials': 'Email o contraseña incorrectos.',
   'Email not confirmed': 'El email todavía no fue confirmado.',
+  // Contraseña (códigos de Supabase Auth)
+  current_password_invalid: 'La contraseña actual no es correcta.',
+  current_password_required: 'Escribí tu contraseña actual.',
+  same_password: 'La contraseña nueva tiene que ser distinta de la actual.',
+  weak_password: 'La contraseña es muy corta o muy fácil. Usá al menos 8 caracteres.',
+  over_email_send_rate_limit: 'Ya pediste un email hace poco. Esperá unos minutos e intentá de nuevo.',
+  over_request_rate_limit: 'Demasiados intentos. Esperá unos minutos e intentá de nuevo.',
   // crear_pedido_qr
   QR_INVALIDO: 'Este QR no es válido o el local no está disponible.',
   ITEMS_INVALIDOS: 'El pedido tiene datos inválidos.',
@@ -22,6 +29,9 @@ const MENSAJES: Record<string, string> = {
   RANGO_INVALIDO: 'El rango de fechas no es válido.',
   AGRUPACION_INVALIDA: 'Agrupación inválida.',
   NO_AUTORIZADO: 'No tenés permiso para esta acción.',
+  CUENTA_COBRADA: 'Esa cuenta ya se cobró: solo un administrador puede cancelar el pedido.',
+  FALTA_MEDIO_PAGO: 'La cuenta tiene pedidos: elegí el medio de pago y cobrala.',
+  ID_EN_USO: 'No se pudo enviar el pedido. Actualizá la página e intentá de nuevo.',
   MESA_INVALIDA: 'La mesa elegida no existe.',
   DEMASIADOS_PEDIDOS: 'Hiciste muchos pedidos seguidos. Esperá unos minutos o llamá al mozo.',
 }
@@ -32,6 +42,7 @@ export function mensajeDeError(error: unknown): string {
     error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : ''
   if (MENSAJES[mensaje]) return MENSAJES[mensaje]
   const codigo = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : ''
+  if (MENSAJES[codigo]) return MENSAJES[codigo]
   if (codigo === '23503') return 'No se puede eliminar o guardar: está en uso por otros datos (por ejemplo, productos o pedidos asociados).'
   if (codigo === '23505') return 'Ya existe un registro con ese valor (por ejemplo, un número de mesa repetido).'
   if (codigo === '23514') return 'Algún valor no es válido. Revisá los campos.'
